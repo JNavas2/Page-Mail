@@ -1,6 +1,5 @@
 {
   "changes": [
-    "Support Microsoft Edge on Android.",
-    "Change Blank line default to True."
+    "Improve app opening on Android."
   ]
 }

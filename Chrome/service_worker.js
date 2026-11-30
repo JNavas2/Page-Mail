@@ -8,6 +8,9 @@ console.log("Page Mail Service Worker starting up...");
 
 const ext = typeof browser !== "undefined" ? browser : chrome;
 
+const DIMMER_HOLD_MS = 1500;
+const DIMMER_FADE_MS = 500;
+
 /**
  * Core function to open the selected email service's compose window.
  * Uses script injection for mailto: to ensure compatibility with Windows 11
@@ -90,8 +93,8 @@ async function openComposeWindow() {
             console.log("Injecting mailto trigger into active tab...");
             await ext.scripting.executeScript({
                 target: { tabId: tab.id },
-                func: (url, checkRepeat) => {
-                    if (checkRepeat) {
+                func: (url, isMobile, holdMs, fadeMs) => {
+                    if (isMobile) {
                         if (window.__pageMailInvoked) {
                             alert("Reload page to retry Page Mail.");
                             return;
@@ -104,8 +107,53 @@ async function openComposeWindow() {
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
+
+                    if (!isMobile) return;
+
+                    const existing = document.getElementById('__page-mail-dimmer');
+                    if (existing) existing.remove();
+
+                    const dimmer = document.createElement('div');
+                    dimmer.id = '__page-mail-dimmer';
+                    dimmer.style.cssText = [
+                        'position: fixed',
+                        'inset: 0',
+                        'z-index: 2147483647',
+                        'background: rgba(0, 0, 0, 0.65)',
+                        'pointer-events: none',
+                        'opacity: 0',
+                        `transition: opacity ${fadeMs}ms ease-out`
+                    ].join(';');
+
+                    let cleaned = false;
+                    const cleanup = () => {
+                        if (cleaned) return;
+                        cleaned = true;
+                        document.removeEventListener('visibilitychange', onAppSwitch);
+                        window.removeEventListener('pointerdown', cleanup, true);
+                        window.removeEventListener('touchstart', cleanup, true);
+                        window.removeEventListener('scroll', cleanup, true);
+                        clearTimeout(autoHide);
+                        dimmer.style.opacity = '0';
+                        setTimeout(() => dimmer.remove(), fadeMs);
+                    };
+
+                    const onAppSwitch = () => {
+                        if (document.hidden) cleanup();
+                    };
+
+                    document.addEventListener('visibilitychange', onAppSwitch);
+                    window.addEventListener('pointerdown', cleanup, true);
+                    window.addEventListener('touchstart', cleanup, true);
+                    window.addEventListener('scroll', cleanup, true);
+                    const autoHide = setTimeout(cleanup, holdMs);
+
+                    document.documentElement.appendChild(dimmer);
+                    requestAnimationFrame(() => {
+                        dimmer.style.opacity = '1';
+                    });
                 },
-                args: [composeUrl, isAndroid]
+                args: [composeUrl, isAndroid, DIMMER_HOLD_MS, DIMMER_FADE_MS]
             });
         }
     } catch (error) {
