@@ -75,9 +75,10 @@ A: Only text you’ve actively selected on the page will be included. If nothing
 
 ## Known Issues
 
-- Page Mail cannot work on internal pages (e.g., about:, chrome:, edge:) due to browser security restrictions.
-- Mail services may require you to be logged in before composing a message.
-- Email link handler (mailto:) uses your browser settings; see [Configuring mailto](#configuring-mailto) above.
+1. Page Mail cannot work on internal pages (e.g., about:, chrome:, edge:) due to browser security restrictions.
+2. Mail services may require you to be logged in before composing a message.
+3. Email link handler (mailto:) uses your browser settings; see [Configuring mailto](#configuring-mailto) above.
+4. On Android, invoking Page Mail a 2nd time on the same page may display a prompt to reload the page to retry due to a browser external-intent restriction.
 
 ---
 
